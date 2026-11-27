@@ -242,9 +242,9 @@
 
   <script>
     // ==========================================
-    // CONFIGURAÇÃO DA URL DO GOOGLE APPS SCRIPT
+    // URL DO GOOGLE APPS SCRIPT JÁ CONFIGURADA
     // ==========================================
-    const SCRIPT_URL = "[COLE AQUI SUA URL /exec]";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz0xkL867GjEnKjjxIyzjsKv9yzM9EhMJdZ4gB9eVF_bAEr_ACRYutB75DaosbwtN84uw/exec";
 
     let currentUser = "";
     let secretKey = "";
@@ -294,7 +294,6 @@
         }
 
         const resultado = new TextDecoder().decode(utf8Bytes);
-        // Verifica se gerou caracteres corrompidos (indica senha errada)
         if (resultado.includes("\uFFFD")) {
           return "🔒 [Mensagem Criptografada - Chave Incorreta]";
         }
@@ -375,8 +374,124 @@
 
       if (!textoOriginal) return;
 
-      // 1. Verifica filtro antes de enviar
       if (contemPalavraOfensiva(textoOriginal)) {
         exibirAlerta("⚠️ Mensagem bloqueada: contém palavras ofensivas!");
         return;
       }
+
+      input.value = "";
+
+      const usuarioCripto = criptografar(currentUser, secretKey);
+      const mensagemCripto = criptografar(textoOriginal, secretKey);
+
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            usuario_cripto: usuarioCripto,
+            mensagem_cripto: mensagemCripto
+          })
+        });
+        buscarMensagens();
+      } catch (error) {
+        exibirAlerta("Erro ao enviar mensagem para o servidor.");
+      }
+    }
+
+    async function buscarMensagens() {
+      try {
+        const response = await fetch(SCRIPT_URL);
+        const dados = await response.json();
+        renderizarMensagens(dados);
+      } catch (error) {
+        console.error("Erro ao buscar mensagens:", error);
+      }
+    }
+
+    async function denunciarMensagem(rowIndex) {
+      exibirAlerta(`Enviando denúncia da linha ${rowIndex}...`, "#ffaa00");
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "denunciar",
+            row: rowIndex
+          })
+        });
+        exibirAlerta("🚨 Mensagem denunciada e marcada na planilha!", "#ffaa00");
+        buscarMensagens();
+      } catch (error) {
+        exibirAlerta("Erro ao registrar denúncia.");
+      }
+    }
+
+    // ==========================================
+    // RENDERIZAÇÃO NA TELA
+    // ==========================================
+    function renderizarMensagens(lista) {
+      const box = document.getElementById("messages-box");
+      const estavaNoFinal = box.scrollHeight - box.scrollTop <= box.clientHeight + 50;
+
+      box.innerHTML = "";
+
+      if (!lista || lista.length === 0) {
+        box.innerHTML = '<div style="text-align: center; color: #666; margin-top: 20px;">Nenhuma mensagem na sala ainda.</div>';
+        return;
+      }
+
+      lista.forEach(item => {
+        const usuarioDecifrado = descriptografar(item.usuario_cripto, secretKey);
+        const mensagemDecifrada = descriptografar(item.mensagem_cripto, secretKey);
+        const isDenunciada = item.status_denuncia === "DENUNCIADA";
+
+        let horaFormatada = "";
+        if (item.data_hora) {
+          const dataObj = new Date(item.data_hora);
+          if (!isNaN(dataObj)) {
+            horaFormatada = dataObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          }
+        }
+
+        const msgDiv = document.createElement("div");
+        msgDiv.className = "msg-item" + (isDenunciada ? " denunciada" : "");
+
+        const contentDiv = document.createElement("div");
+        contentDiv.className = "msg-content";
+
+        const headerDiv = document.createElement("div");
+        headerDiv.className = "msg-user";
+        headerDiv.textContent = usuarioDecifrado;
+
+        const timeSpan = document.createElement("span");
+        timeSpan.className = "msg-time";
+        timeSpan.textContent = horaFormatada;
+        headerDiv.appendChild(timeSpan);
+
+        const textDiv = document.createElement("div");
+        textDiv.className = "msg-text";
+        textDiv.textContent = isDenunciada 
+          ? "⚠️ [Mensagem marcada como DENUNCIADA]" 
+          : mensagemDecifrada;
+
+        contentDiv.appendChild(headerDiv);
+        contentDiv.appendChild(textDiv);
+        msgDiv.appendChild(contentDiv);
+
+        if (!isDenunciada) {
+          const btnDenunciar = document.createElement("button");
+          btnDenunciar.className = "btn-denunciar";
+          btnDenunciar.textContent = "Denunciar";
+          btnDenunciar.onclick = () => denunciarMensagem(item.row_index);
+          msgDiv.appendChild(btnDenunciar);
+        }
+
+        box.appendChild(msgDiv);
+      });
+
+      if (estavaNoFinal) {
+        box.scrollTop = box.scrollHeight;
+      }
+    }
+  </script>
+</body>
+</html>
