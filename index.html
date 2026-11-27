@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CyberChat // Sala Criptografada</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Courier New', Courier, monospace;
+    }
+
+    body {
+      background-color: #050505;
+      color: #00ff41;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 600px;
+      height: 90vh;
+      background-color: #0d0d0d;
+      border: 2px solid #00ff41;
+      box-shadow: 0 0 15px rgba(0, 255, 65, 0.25);
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+    }
+
+    h1, h2 {
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 20px;
+      text-shadow: 0 0 8px rgba(0, 255, 65, 0.6);
+    }
+
+    /* Tela de Login */
+    #login-screen {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      height: 100%;
+      gap: 15px;
+    }
+
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 12px;
+      background-color: #000;
+      border: 1px solid #00ff41;
+      color: #00ff41;
+      font-size: 16px;
+      outline: none;
+      border-radius: 4px;
+    }
+
+    input:focus {
+      box-shadow: 0 0 10px rgba(0, 255, 65, 0.5);
+    }
+
+    button {
+      padding: 12px 20px;
+      background-color: #00ff41;
+      color: #000;
+      font-weight: bold;
+      font-size: 16px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background-color: #00cc33;
+      box-shadow: 0 0 12px #00ff41;
+    }
+
+    /* Tela de Chat */
+    #chat-screen {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #00ff41;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+
+    .btn-sair {
+      padding: 5px 10px;
+      font-size: 12px;
+      background-color: transparent;
+      color: #ff3333;
+      border: 1px solid #ff3333;
+    }
+
+    .btn-sair:hover {
+      background-color: #ff3333;
+      color: #000;
+      box-shadow: 0 0 8px #ff3333;
+    }
+
+    #messages-box {
+      flex: 1;
+      overflow-y: auto;
+      border: 1px solid #1a331a;
+      background-color: #070707;
+      padding: 10px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .msg-item {
+      border-left: 3px solid #00ff41;
+      padding: 8px 10px;
+      background-color: #111;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      word-break: break-word;
+    }
+
+    .msg-item.denunciada {
+      border-left-color: #ff3333;
+      opacity: 0.6;
+    }
+
+    .msg-content {
+      flex: 1;
+    }
+
+    .msg-user {
+      font-weight: bold;
+      color: #fff;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    .msg-time {
+      font-size: 11px;
+      color: #666;
+      margin-left: 8px;
+    }
+
+    .msg-text {
+      font-size: 15px;
+      color: #00ff41;
+    }
+
+    .btn-denunciar {
+      background-color: transparent;
+      color: #ffaa00;
+      border: 1px solid #ffaa00;
+      padding: 3px 7px;
+      font-size: 11px;
+      border-radius: 3px;
+    }
+
+    .btn-denunciar:hover {
+      background-color: #ffaa00;
+      color: #000;
+      box-shadow: none;
+    }
+
+    .input-area {
+      display: flex;
+      gap: 10px;
+    }
+
+    #alert-box {
+      color: #ff3333;
+      font-size: 13px;
+      min-height: 20px;
+      margin-bottom: 5px;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    /* Barra de rolagem customizada */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #050505;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #00ff41;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- TELA DE LOGIN -->
+    <div id="login-screen">
+      <h1>// CYBER_CHAT //</h1>
+      <p style="text-align: center; font-size: 13px; color: #888;">Insira seu apelido e a chave secreta da sala para descriptografar as mensagens.</p>
+      <input type="text" id="nickname" placeholder="Apelido do Jogador" maxlength="20" autocomplete="off">
+      <input type="password" id="room-key" placeholder="Senha / Chave Secreta da Sala">
+      <button onclick="entrarNaSala()">Conectar ao Terminal</button>
+      <div id="login-error" style="color: #ff3333; text-align: center; font-size: 13px;"></div>
+    </div>
+
+    <!-- TELA DE CHAT -->
+    <div id="chat-screen">
+      <div class="header-bar">
+        <span>JOGADOR: <strong id="display-user"></strong></span>
+        <button class="btn-sair" onclick="sairDaSala()">Desconectar</button>
+      </div>
+
+      <div id="messages-box">
+        <div style="text-align: center; color: #666; margin-top: 20px;">Carregando transmissão...</div>
+      </div>
+
+      <div id="alert-box"></div>
+
+      <form class="input-area" onsubmit="enviarMensagem(event)">
+        <input type="text" id="msg-input" placeholder="Digite sua mensagem..." autocomplete="off">
+        <button type="submit">Enviar</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // CONFIGURAÇÃO DA URL DO GOOGLE APPS SCRIPT
+    // ==========================================
+    const SCRIPT_URL = "[COLE AQUI SUA URL /exec]";
+
+    let currentUser = "";
+    let secretKey = "";
+    let updateInterval = null;
+
+    // Lista básica de palavras ofensivas para o filtro
+    const PALAVRAS_PROIBIDAS = [
+      "idiota", "burro", "imbecil", "otario", "otário", "lixo", 
+      "merda", "porra", "caralho", "puta", "fdp", "vsf", "arrombado", 
+      "babaca", "corno", "cuzao", "cuzão", "desgraça", "desgraca", "viado"
+    ];
+
+    // ==========================================
+    // CRIPTOGRAFIA (XOR + BASE64 COM SUPORTE UTF-8)
+    // ==========================================
+    function criptografar(texto, chave) {
+      if (!texto || !chave) return "";
+      const utf8Bytes = new TextEncoder().encode(texto);
+      const keyBytes = new TextEncoder().encode(chave);
+      const xorBytes = new Uint8Array(utf8Bytes.length);
+
+      for (let i = 0; i < utf8Bytes.length; i++) {
+        xorBytes[i] = utf8Bytes[i] ^ keyBytes[i % keyBytes.length];
+      }
+
+      let binary = "";
+      for (let i = 0; i < xorBytes.length; i++) {
+        binary += String.fromCharCode(xorBytes[i]);
+      }
+      return btoa(binary);
+    }
+
+    function descriptografar(base64Texto, chave) {
+      try {
+        if (!base64Texto || !chave) return "[Dados Inválidos]";
+        const binary = atob(base64Texto);
+        const xorBytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          xorBytes[i] = binary.charCodeAt(i);
+        }
+
+        const keyBytes = new TextEncoder().encode(chave);
+        const utf8Bytes = new Uint8Array(xorBytes.length);
+
+        for (let i = 0; i < xorBytes.length; i++) {
+          utf8Bytes[i] = xorBytes[i] ^ keyBytes[i % keyBytes.length];
+        }
+
+        const resultado = new TextDecoder().decode(utf8Bytes);
+        // Verifica se gerou caracteres corrompidos (indica senha errada)
+        if (resultado.includes("\uFFFD")) {
+          return "🔒 [Mensagem Criptografada - Chave Incorreta]";
+        }
+        return resultado;
+      } catch (e) {
+        return "🔒 [Mensagem Criptografada - Chave Incorreta]";
+      }
+    }
+
+    // ==========================================
+    // NAVEGAÇÃO E LOGIN
+    // ==========================================
+    function entrarNaSala() {
+      const nick = document.getElementById("nickname").value.trim();
+      const key = document.getElementById("room-key").value.trim();
+      const errorDiv = document.getElementById("login-error");
+
+      if (!nick || !key) {
+        errorDiv.textContent = "Preencha o apelido e a chave secreta da sala!";
+        return;
+      }
+
+      if (contemPalavraOfensiva(nick)) {
+        errorDiv.textContent = "Apelido bloqueado pelo filtro de moderação.";
+        return;
+      }
+
+      currentUser = nick;
+      secretKey = key;
+      errorDiv.textContent = "";
+
+      document.getElementById("display-user").textContent = currentUser;
+      document.getElementById("login-screen").style.display = "none";
+      document.getElementById("chat-screen").style.display = "flex";
+
+      buscarMensagens();
+      updateInterval = setInterval(buscarMensagens, 4000);
+    }
+
+    function sairDaSala() {
+      clearInterval(updateInterval);
+      currentUser = "";
+      secretKey = "";
+      document.getElementById("room-key").value = "";
+      document.getElementById("chat-screen").style.display = "none";
+      document.getElementById("login-screen").style.display = "flex";
+    }
+
+    // ==========================================
+    // FILTRO DE MODERAÇÃO
+    // ==========================================
+    function contemPalavraOfensiva(texto) {
+      const textoLimpo = texto.toLowerCase();
+      return PALAVRAS_PROIBIDAS.some(palavra => {
+        const regex = new RegExp(`\\b${palavra}\\b`, "i");
+        return regex.test(textoLimpo);
+      });
+    }
+
+    function exibirAlerta(mensagem, cor = "#ff3333") {
+      const alertBox = document.getElementById("alert-box");
+      alertBox.style.color = cor;
+      alertBox.textContent = mensagem;
+      setTimeout(() => {
+        if (alertBox.textContent === mensagem) {
+          alertBox.textContent = "";
+        }
+      }, 4000);
+    }
+
+    // ==========================================
+    // COMUNICAÇÃO COM GOOGLE SHEETS (FETCH)
+    // ==========================================
+    async function enviarMensagem(event) {
+      event.preventDefault();
+      const input = document.getElementById("msg-input");
+      const textoOriginal = input.value.trim();
+
+      if (!textoOriginal) return;
+
+      // 1. Verifica filtro antes de enviar
+      if (contemPalavraOfensiva(textoOriginal)) {
+        exibirAlerta("⚠️ Mensagem bloqueada: contém palavras ofensivas!");
+        return;
+      }
